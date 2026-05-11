@@ -1,0 +1,194 @@
+# Trigonometry
+
+Trigonometry studies the relationships between the angles and sides of triangles.
+It is the foundation of geometry, physics, signal processing, and computer graphics.
+
+---
+
+## The Unit Circle
+
+The unit circle is a circle of radius **1** centred at the origin. Every point on it
+is defined as `(cos θ, sin θ)` for an angle θ measured counter-clockwise from the
+positive x-axis.
+
+```mermaid
+flowchart LR
+  O((0,0)) -->|"cos θ"| X["(1, 0) · 0°"]
+  O -->|"sin θ"| Y["(0, 1) · 90°"]
+  O --> Q2["(-1, 0) · 180°"]
+  O --> Q3["(0,-1) · 270°"]
+```
+
+> [!NOTE]
+> At θ = 0°, cos = 1 and sin = 0. At θ = 90°, cos = 0 and sin = 1.
+> The angle always determines both coordinates simultaneously.
+
+---
+
+## Core Ratios — SOH CAH TOA
+
+For a right-angled triangle with hypotenuse **H**, opposite side **O**,
+and adjacent side **A**:
+
+| Ratio | Formula | Inverse |
+|-------|---------|---------|
+| sin θ | O / H | arcsin |
+| cos θ | A / H | arccos |
+| tan θ | O / A | arctan |
+| csc θ | H / O | 1 / sin θ |
+| sec θ | H / A | 1 / cos θ |
+| cot θ | A / O | 1 / tan θ |
+
+---
+
+## Standard Angle Values
+
+| Angle (°) | Angle (rad) | sin | cos | tan |
+|-----------|-------------|-----|-----|-----|
+| 0°  | 0        | 0       | 1       | 0        |
+| 30° | π / 6    | 1/2     | √3/2    | 1/√3     |
+| 45° | π / 4    | √2/2    | √2/2    | 1        |
+| 60° | π / 3    | √3/2    | 1/2     | √3       |
+| 90° | π / 2    | 1       | 0       | undefined |
+| 180°| π        | 0       | −1      | 0        |
+| 270°| 3π / 2   | −1      | 0       | undefined |
+| 360°| 2π       | 0       | 1       | 0        |
+
+---
+
+## Pythagorean Identities
+
+The most important identities — derived directly from the unit circle:
+
+```
+sin²θ + cos²θ = 1
+
+1 + tan²θ = sec²θ
+
+1 + cot²θ = csc²θ
+```
+
+> [!TIP]
+> All three follow from the same source: `x² + y² = r²` on the circle.
+> Divide by r², cos²θ, or sin²θ to get each identity.
+
+---
+
+## Angle Addition Formulas
+
+<Callout variant="info" title="Why these matter">
+  These formulas let you compute any angle from known values. They are the
+  building block for Fourier series, rotation matrices, and wave interference.
+</Callout>
+
+```
+sin(A + B) = sin A cos B + cos A sin B
+sin(A − B) = sin A cos B − cos A sin B
+
+cos(A + B) = cos A cos B − sin A sin B
+cos(A − B) = cos A cos B + sin A sin B
+
+tan(A + B) = (tan A + tan B) / (1 − tan A tan B)
+tan(A − B) = (tan A − tan B) / (1 + tan A tan B)
+```
+
+---
+
+## Double Angle Formulas
+
+Substitute B = A into the addition formulas:
+
+```
+sin 2θ = 2 sin θ cos θ
+
+cos 2θ = cos²θ − sin²θ
+       = 2cos²θ − 1
+       = 1 − 2sin²θ
+
+tan 2θ = 2 tan θ / (1 − tan²θ)
+```
+
+---
+
+## Law of Sines and Cosines
+
+For any triangle with sides **a, b, c** opposite to angles **A, B, C**:
+
+### Law of Sines
+
+```
+a / sin A = b / sin B = c / sin C
+```
+
+### Law of Cosines
+
+```
+c² = a² + b² − 2ab cos C
+```
+
+> [!NOTE]
+> The law of cosines reduces to the Pythagorean theorem when C = 90°,
+> because cos 90° = 0.
+
+---
+
+## How to Solve a Right Triangle
+
+<Steps>
+  <Step>Identify the known sides and/or angles. You need at least two values.</Step>
+  <Step>Choose the ratio that connects your known values to the unknown — SOH CAH TOA.</Step>
+  <Step>Write the equation and isolate the unknown using algebra.</Step>
+  <Step>If finding an angle, apply the inverse function (arcsin, arccos, arctan).</Step>
+  <Step>Verify: the three angles must sum to 180°, and the Pythagorean theorem must hold.</Step>
+</Steps>
+
+---
+
+## Python Implementation
+
+```python
+import math
+
+def solve_right_triangle(a=None, b=None, c=None, angle_deg=None):
+    """
+    Solve a right triangle given two knowns.
+    C is always the right angle (90°).
+    Returns dict with all sides and angles.
+    """
+    if c and angle_deg:
+        A = math.radians(angle_deg)
+        a = c * math.sin(A)
+        b = c * math.cos(A)
+    elif a and b:
+        c = math.sqrt(a**2 + b**2)
+        angle_deg = math.degrees(math.atan(a / b))
+    elif a and c:
+        angle_deg = math.degrees(math.asin(a / c))
+        b = math.sqrt(c**2 - a**2)
+
+    return {
+        "a": round(a, 4),
+        "b": round(b, 4),
+        "c": round(c, 4),
+        "angle_A": round(angle_deg, 4),
+        "angle_B": round(90 - angle_deg, 4),
+        "angle_C": 90,
+    }
+
+print(solve_right_triangle(a=3, b=4))
+# {'a': 3, 'b': 4, 'c': 5.0, 'angle_A': 36.8699, 'angle_B': 53.1301, 'angle_C': 90}
+```
+
+---
+
+## ASTC Quadrant Signs
+
+> [!TIP]
+> **All Students Take Calculus** — a mnemonic for which ratios are positive per quadrant.
+
+| Quadrant | Angles | Positive ratios |
+|----------|--------|-----------------|
+| I  | 0° – 90°   | All (sin, cos, tan) |
+| II | 90° – 180° | Sin only |
+| III| 180° – 270°| Tan only |
+| IV | 270° – 360°| Cos only |

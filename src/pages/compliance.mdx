@@ -1,0 +1,113 @@
+# Compliance & Hardware Reference
+
+This page demonstrates all six compliance and hardware documentation components.
+
+---
+
+## Certifications
+
+<CertificationBadge
+  certs={[
+    { name: "ISO 27001:2022", scope: "Information Security Management", year: 2023, status: "active" },
+    { name: "SOC 2 Type II",  scope: "Trust Services Criteria",         year: 2024, status: "active" },
+    { name: "GDPR",           scope: "EU Data Protection Regulation",             status: "active" },
+    { name: "TISAX",          scope: "Automotive Information Security", year: 2024, status: "pending" },
+    { name: "PCI-DSS v4",     scope: "Payment Card Industry",                     status: "expired"  },
+  ]}
+/>
+
+---
+
+## Security Notes
+
+<SecurityNote severity="critical" title="JTAG Debug Interface Exposed">
+  The JTAG interface is enabled by default on engineering samples. Ensure
+  `JTAG_DISABLE` OTP fuse is blown before production shipment. Leaving this
+  open allows full memory read/write access without authentication.
+</SecurityNote>
+
+<SecurityNote severity="warning" title="Secure Boot Not Enforced">
+  Secure boot chain validation is disabled. Any unsigned bootloader will be
+  accepted. Enable `SECURE_BOOT_EN` in the fuse map before mass production.
+</SecurityNote>
+
+<SecurityNote severity="info" title="Encryption Key Provisioning">
+  Hardware encryption keys must be provisioned via the secure provisioning
+  server before factory floor testing begins. Keys written to OTP are
+  one-time and cannot be overwritten.
+</SecurityNote>
+
+---
+
+## ML Data Types
+
+<DataTypeTable
+  rows={[
+    { type: "INT8",  bits: 8,  range: "-128 to 127",    quantized: true,  description: "Inference-optimised integer, lowest memory footprint" },
+    { type: "UINT8", bits: 8,  range: "0 to 255",       quantized: true,  description: "Unsigned activations and weight quantisation" },
+    { type: "FP16",  bits: 16, range: "±65504",         quantized: false, description: "Half-precision float, mixed-precision training" },
+    { type: "BF16",  bits: 16, range: "±3.39 × 10³⁸",  quantized: false, description: "Brain float, used on TPU / Snapdragon HTP" },
+    { type: "FP32",  bits: 32, range: "±3.4 × 10³⁸",   quantized: false, description: "Full-precision training baseline" },
+    { type: "FP64",  bits: 64, range: "±1.8 × 10³⁰⁸",  quantized: false, description: "Scientific compute, high dynamic range" },
+  ]}
+  caption="Qualcomm AI Runtime (QAIRT) supported numeric types"
+/>
+
+---
+
+## Hardware Interface Spec
+
+<HardwareSpec
+  name="USB 3.1 Gen 2"
+  type="Universal Serial Bus"
+  version="3.1 Gen 2"
+  speed="10 Gbps"
+  voltage="5V / 3.3V / 1.8V"
+  pins={24}
+  protocol="SuperSpeed+"
+  description="SuperSpeed+ USB interface used for high-bandwidth peripheral and host connections. Supports USB Power Delivery up to 100 W."
+/>
+
+<HardwareSpec
+  name="PCIe Gen 4 x4"
+  type="Peripheral Component Interconnect Express"
+  version="4.0"
+  speed="16 GT/s per lane · 64 Gbps aggregate"
+  voltage="3.3V / 1.8V"
+  pins={82}
+  protocol="PCIe Gen 4"
+  description="High-speed serial expansion bus for NVMe storage and AI accelerator cards. Supports ASPM L0s/L1 power states."
+/>
+
+---
+
+## Register Map
+
+<RegisterMap
+  title="Security Control — OTP Fuse Map"
+  rows={[
+    { address: "0x00780000", name: "QFPROM_RD_WR_PERM_LSB",  bits: "31:0", access: "OTP", reset: "0x00000000", description: "Read/write permissions for all fuse rows" },
+    { address: "0x00780008", name: "QFPROM_JTAG_ID",         bits: "31:0", access: "RO",  reset: "0x009600E1", description: "JTAG identification register (read-only)" },
+    { address: "0x00780010", name: "SECURE_BOOT_EN",         bits: "0",    access: "OTP", reset: "0x0",        description: "Blow to enable secure boot chain validation" },
+    { address: "0x00780014", name: "JTAG_DISABLE",           bits: "0",    access: "OTP", reset: "0x0",        description: "Blow to permanently disable JTAG interface" },
+    { address: "0x00780018", name: "DEVICE_CFG",             bits: "31:0", access: "RW",  reset: "0x00000001", description: "Device configuration flags, writable pre-boot" },
+    { address: "0x0078001C", name: "IRQ_STATUS",             bits: "15:0", access: "RC",  reset: "0x00000000", description: "Interrupt status — cleared on read" },
+  ]}
+  caption="Access types: RO = read-only, RW = read-write, OTP = one-time programmable, RC = read-clear"
+/>
+
+---
+
+## Privacy & Data Collection
+
+<PrivacyTable
+  rows={[
+    { dataType: "Email Address",      purpose: "Account authentication and transactional notifications", legalBasis: "Consent",              retention: "Until account deletion", shared: false },
+    { dataType: "Device Serial No.",  purpose: "Device identification, warranty, and diagnostics",      legalBasis: "Legitimate Interest",   retention: "7 years",               shared: false },
+    { dataType: "Crash Logs",         purpose: "Product quality improvement and defect analysis",       legalBasis: "Legitimate Interest",   retention: "90 days",               shared: true  },
+    { dataType: "IP Address",         purpose: "Fraud prevention and geo-restriction enforcement",      legalBasis: "Legitimate Interest",   retention: "30 days",               shared: false },
+    { dataType: "Payment Details",    purpose: "Order processing and refund handling",                  legalBasis: "Contractual Necessity",  retention: "7 years (legal hold)",  shared: true  },
+    { dataType: "Usage Telemetry",    purpose: "Feature analytics and UX optimisation",                 legalBasis: "Consent",               retention: "12 months",             shared: false },
+  ]}
+  caption="GDPR Art. 13/14 disclosure — data collected by Acme Device Platform"
+/>

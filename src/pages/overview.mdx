@@ -1,0 +1,115 @@
+# DocOps Platform
+
+<Lead>
+  Documentation treated as production code — <Highlight color="yellow">versioned</Highlight>, <Highlight color="green">reviewed</Highlight>, <Highlight color="blue">tested</Highlight>, and <Highlight color="purple">continuously deployed</Highlight> alongside the product it describes.
+</Lead>
+
+<HorizontalRule variant="gradient" />
+
+## What is DocOps?
+
+A <Highlight color="orange">DocOps Engineer</Highlight> builds and maintains the documentation delivery platform — the same way a DevOps engineer owns the <Highlight color="blue">CI/CD pipeline</Highlight> for software. The goal: eliminate the gap between what the product does and what the docs say.
+
+<Callout variant="info" title="Qualcomm requirement — Embedded Documentation">
+  Embedded documentation means docs live **inside** the product UI, not in a separate portal.
+  When an engineer reads a component's docs, they see live examples, not screenshots.
+  When the component changes, the docs update in the same pull request.
+</Callout>
+
+<HorizontalRule />
+
+## The DocOps lifecycle
+
+<Steps>
+  <Step title="Author">
+    Engineers and technical writers author content in <Highlight color="yellow">.mdx files</Highlight> — Markdown with embedded React components. Content lives in the <Highlight color="green">same repository</Highlight> as the source code it documents.
+  </Step>
+  <Step title="Review">
+    Documentation changes go through the same <Highlight color="blue">pull request workflow</Highlight> as code. Reviewers see rendered previews via the CI preview deployment. No doc ships without approval.
+  </Step>
+  <Step title="Test">
+    The build pipeline <Highlight color="cyan">validates MDX syntax</Highlight>, checks for broken component references, and runs link checks. A doc that fails validation <Highlight color="red">blocks the merge</Highlight> — same as a failing unit test.
+  </Step>
+  <Step title="Build">
+    Vite compiles `.mdx` files as React components. The doc site is a <Highlight color="blue">production React app</Highlight> — not a static HTML generator. Components in docs are the same components shipped in the product.
+  </Step>
+  <Step title="Deploy">
+    Docs deploy on every <Highlight color="purple">merge to main</Highlight>. The deployment is atomic — docs and product ship together. There is no "update the docs later" step.
+  </Step>
+</Steps>
+
+<HorizontalRule />
+
+## Why MDX for embedded docs?
+
+<Tabs defaultValue="problem">
+  <TabsList>
+    <TabsTrigger value="problem">The Problem</TabsTrigger>
+    <TabsTrigger value="solution">The Solution</TabsTrigger>
+    <TabsTrigger value="result">The Result</TabsTrigger>
+  </TabsList>
+  <TabsContent value="problem">
+
+Traditional documentation tools (Confluence, static site generators, separate doc portals) suffer from <Highlight color="red">drift</Highlight> — the docs describe a version of the product that no longer exists. Engineers <Highlight color="orange">stop trusting docs</Highlight>. Docs stop getting updated. The cycle accelerates.
+
+The root cause: docs and code live in <Highlight color="red">different systems</Highlight>, owned by different teams, on different release cycles.
+
+  </TabsContent>
+  <TabsContent value="solution">
+
+MDX embeds React components directly in Markdown. Docs are `.mdx` files committed to the <Highlight color="green">same Git repository</Highlight> as the source code. The documentation build runs as part of the <Highlight color="blue">same CI pipeline</Highlight> as the product build.
+
+If a component API changes, the engineer updates the component and the docs in the <Highlight color="yellow">same commit</Highlight>. The PR diff shows both. The reviewer approves both. They deploy together.
+
+  </TabsContent>
+  <TabsContent value="result">
+
+<Highlight color="green">Zero drift</Highlight> — docs and product are always in sync.
+
+<Highlight color="blue">Live examples</Highlight> — doc pages render the actual components, not screenshots.
+
+<Highlight color="cyan">Searchable</Highlight> — content is indexed as part of the product.
+
+<Highlight color="yellow">Versionable</Highlight> — `git log` is the doc history; `git blame` shows who changed what and why.
+
+<Highlight color="purple">Reviewable</Highlight> — doc quality enforced at the same gate as code quality.
+
+</TabsContent>
+</Tabs>
+
+<HorizontalRule />
+
+## Platform components
+
+<Accordion type="multiple">
+  <AccordionItem value="authoring">
+    <AccordionTrigger>Authoring layer</AccordionTrigger>
+    <AccordionContent>
+      MDX files in `src/pages/` and `src/docs/`. Writers use Markdown syntax; engineers drop in React components wherever interactive examples, callouts, or structured content is needed. No special tooling — any code editor works.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="components">
+    <AccordionTrigger>Component library</AccordionTrigger>
+    <AccordionContent>
+      `@ravikumarsurya/mdx-ui` provides the doc component kit — Callout, Accordion, Tabs, Steps, CodeBlock, FileTree, Tree. Components are scaffolded into the project via CLI (`npx @ravikumarsurya/mdx-ui add`), so the team owns the source and can extend it.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="routing">
+    <AccordionTrigger>Routing and delivery</AccordionTrigger>
+    <AccordionContent>
+      React Router maps URL paths to `.mdx` page components. The same router handles product pages and doc pages — embedded docs appear at product routes, not at a separate `/docs` subdomain.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="pipeline">
+    <AccordionTrigger>Build and deployment pipeline</AccordionTrigger>
+    <AccordionContent>
+      Vite builds the entire site — product and docs — in a single pass. `@mdx-js/rollup` compiles `.mdx` files at build time. The output is a static bundle deployable to any CDN. CI runs on every PR; the preview URL is posted to the pull request automatically.
+    </AccordionContent>
+  </AccordionItem>
+</Accordion>
+
+<HorizontalRule variant="gradient" />
+
+<Callout variant="success" title="What this demo shows">
+  Each page in this platform demonstrates a different DocOps capability. Navigate through **Embedded Docs**, **Pipeline**, **API Reference**, and **Architecture** to see the full platform in action.
+</Callout>

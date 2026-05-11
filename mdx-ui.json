@@ -1,0 +1,7 @@
+{
+  "$schema": "https://mdx-ui.com/schema.json",
+  "framework": "react",
+  "componentsDir": "src/components/mdx-ui",
+  "typescript": true,
+  "tailwind": true
+}

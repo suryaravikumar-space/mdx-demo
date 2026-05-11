@@ -1,0 +1,264 @@
+# Platform Architecture
+
+<Lead>
+  How the DocOps platform is built — the technology choices, the component ownership model, and the decisions made for this Qualcomm demo.
+</Lead>
+
+<HorizontalRule variant="gradient" />
+
+## Technology choices
+
+<Tabs defaultValue="react">
+  <TabsList>
+    <TabsTrigger value="react">React + TypeScript</TabsTrigger>
+    <TabsTrigger value="mdx">MDX</TabsTrigger>
+    <TabsTrigger value="tailwind">Tailwind CSS v4</TabsTrigger>
+    <TabsTrigger value="vite">Vite</TabsTrigger>
+  </TabsList>
+  <TabsContent value="react">
+
+**React 19 with TypeScript** — every doc page is a typed React component. This enables:
+
+**Prop validation** on documentation components at build time.
+**Component reuse** — the exact same components between product UI and documentation.
+**Hooks** for interactive doc features (copy-to-clipboard, collapsible sections, tab state).
+**Shared testing** — React Testing Library and Vitest work across product and docs.
+
+</TabsContent>
+  <TabsContent value="mdx">
+
+**MDX v3** — the core of the embedded docs model.
+
+MDX compiles `.mdx` files into React components. A technical writer writes Markdown; an engineer drops in `<Callout>` or `<CodeBlock>` where needed. Neither role needs to understand the other's tooling.
+
+`remark-gfm` extends MDX with GitHub Flavored Markdown — tables, task lists, and strikethrough work natively.
+
+`providerImportSource: "@mdx-js/react"` connects the MDX runtime to `MdxProvider`, enabling zero-import component usage in every `.mdx` file.
+
+  </TabsContent>
+  <TabsContent value="tailwind">
+
+**Tailwind CSS v4** with `@tailwindcss/vite` — CSS-first configuration.
+
+In v4, design tokens are defined in `@theme` blocks in CSS, not in `tailwind.config.ts`. This platform uses CSS custom properties (`--foreground`, `--muted`, `--border`, etc.) mapped via `@theme inline {}` so the same token names work in both Tailwind utilities and raw `style` attributes.
+
+Dark mode support is built in — toggling `.dark` on `<html>` redefines all tokens.
+
+  </TabsContent>
+  <TabsContent value="vite">
+
+**Vite v6** as the build tool.
+
+Vite processes `.mdx` files as first-class modules via `@mdx-js/rollup` with `enforce: "pre"`. The `@/` path alias maps to `src/` so component imports are depth-independent.
+
+Build output: a static bundle deployable to any CDN. Zero server-side rendering required — the platform is a pure client-side React application.
+
+  </TabsContent>
+</Tabs>
+
+<HorizontalRule />
+
+## Component ownership model
+
+<Callout variant="info" title="CLI-scaffolded, team-owned">
+  Components are installed via `npx @ravikumarsurya/mdx-ui add accordion callout tabs`. The CLI copies source files into `src/components/mdx-ui/`. The team owns the source — there is no runtime dependency to upgrade or pin.
+</Callout>
+
+<Steps>
+  <Step title="Scaffold via CLI">
+    Run `npx @ravikumarsurya/mdx-ui add` with a list of component names. The CLI fetches the latest source and writes it to your configured `componentsDir`.
+  </Step>
+  <Step title="Register in MdxProvider">
+    Import the component in `src/components/mdx-provider.tsx` and add it to the `components` map. It is now available in every `.mdx` file without imports.
+  </Step>
+  <Step title="Customise freely">
+    Because you own the source, you can modify any component to match your design system. Change colours, add props, replace icons. No fork, no version lock.
+  </Step>
+  <Step title="Update via CLI">
+    Run `npx @ravikumarsurya/mdx-ui update accordion` to pull the latest upstream version into your project. Review the diff in Git before merging.
+  </Step>
+</Steps>
+
+<HorizontalRule />
+
+## System diagrams
+
+### DocOps content pipeline
+
+<Mermaid>{`flowchart LR
+  subgraph Author
+    A([Write .mdx])
+    B[Git commit & PR]
+  end
+  subgraph CI["CI Pipeline"]
+    C[MDX syntax check]
+    D[Component ref check]
+    E[Link check]
+    F{All pass?}
+  end
+  subgraph Build["Vite Build"]
+    G["@mdx-js/rollup compiles .mdx"]
+    H[Tailwind generates CSS]
+    I[Static bundle]
+  end
+  subgraph Deliver
+    J[CDN deploy]
+    K([Browser renders])
+  end
+  A --> B --> C --> D --> E --> F
+  F -->|yes| G
+  F -->|no| X([Block merge])
+  G --> H --> I --> J --> K`}</Mermaid>
+
+### Component map — what lives in MdxProvider
+
+<Mermaid>{`flowchart TD
+  P[MdxProvider / components map]
+  subgraph Layout
+    H1 & H2 & H3
+    UL[UnorderedList] & OL[OrderedList] & LI[ListItem]
+    HR[HorizontalRule]
+    CB[CodeBlock / pre]
+  end
+  subgraph Content
+    CA[Callout]
+    DT[DataTable]
+    HL[Highlight]
+    IMG[Image]
+    YT[YouTube]
+    MM[Mermaid]
+  end
+  subgraph Navigation
+    ACC[Accordion]
+    TAB[Tabs]
+    ST[Steps]
+    FT[FileTree]
+    TR[Tree]
+  end
+  P --> Layout
+  P --> Content
+  P --> Navigation
+  subgraph Source
+    MDX[".mdx static pages"]
+    AI["AI Generate — evaluate()"]
+  end
+  Layout & Content & Navigation --> MDX
+  Layout & Content & Navigation --> AI`}</Mermaid>
+
+### AI content generation flow
+
+<Mermaid>{`flowchart TD
+  U([User types topic]) --> G[Groq API llama-3.3-70b-versatile]
+  G --> R[Raw markdown string]
+  R --> PM[preprocessMarkdown]
+  PM --> SP{Split by ---}
+  SP --> |Page 1| EV1["evaluate() + remarkGfm + remarkMdxUi + remarkMermaid"]
+  SP --> |Page 2| EV2["evaluate() + remarkGfm + remarkMdxUi + remarkMermaid"]
+  SP --> |Page N| EVN["evaluate() + remarkGfm + remarkMdxUi + remarkMermaid"]
+  EV1 & EV2 & EVN --> CM[components map from MdxProvider]
+  CM --> OUT["Callout · DataTable · Mermaid · CodeBlock · Highlight · Headings"]`}</Mermaid>
+
+### Mermaid render lifecycle
+
+<Mermaid>{`sequenceDiagram
+  participant Page as .mdx / React page
+  participant Comp as mermaid.tsx
+  participant Lib as mermaid library
+  participant DOM as Browser DOM
+  Page->>Comp: children="flowchart LR ..."
+  Comp->>Lib: dynamic import mermaid
+  Comp->>Lib: mermaid.initialize(theme)
+  Comp->>Lib: mermaid.render(id, children)
+  Lib-->>Comp: svg string
+  Comp->>DOM: dangerouslySetInnerHTML svg
+  DOM-->>Page: diagram visible`}</Mermaid>
+
+<HorizontalRule />
+
+## Project file structure
+
+<FileTree>
+{`demo-mdxui/
+  src/
+    components/
+      mdx-ui/
+        accordion.tsx
+        blockquote.tsx
+        callout.tsx
+        code-block.tsx
+        emphasis.tsx
+        file-tree.tsx
+        heading.tsx
+        horizontal-rule.tsx
+        image.tsx
+        inline-code.tsx
+        list.tsx
+        paragraph.tsx
+        steps.tsx
+        tabs.tsx
+        tree.tsx
+        lib/
+          utils.ts
+      mdx-provider.tsx
+    pages/
+      overview.mdx
+      embedded-docs.mdx
+      pipeline.mdx
+      api-reference.mdx
+      architecture.mdx
+    lib/
+      utils.ts
+    App.tsx
+    main.tsx
+    index.css
+    vite-env.d.ts
+  index.html
+  vite.config.ts
+  tsconfig.json
+  tsconfig.app.json
+  mdx-ui.json
+  package.json`}
+</FileTree>
+
+<HorizontalRule />
+
+## How this was built — interview summary
+
+<Accordion type="multiple">
+  <AccordionItem value="scaffold">
+    <AccordionTrigger>1. Project scaffolding</AccordionTrigger>
+    <AccordionContent>
+      `npm create vite@latest -- --template react-ts` generates the base project. Added `@mdx-js/react`, `@mdx-js/rollup`, `remark-gfm`, `react-router-dom`, `tailwindcss`, and `class-variance-authority`.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="components">
+    <AccordionTrigger>2. Component installation</AccordionTrigger>
+    <AccordionContent>
+      `npx @ravikumarsurya/mdx-ui init` creates `mdx-ui.json`. Then `npx @ravikumarsurya/mdx-ui add accordion blockquote callout code-block emphasis file-tree heading horizontal-rule image inline-code list paragraph steps tabs tree` installs all 15 components plus the `utils` dependency in a single command.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="provider">
+    <AccordionTrigger>3. MdxProvider wiring</AccordionTrigger>
+    <AccordionContent>
+      `src/components/mdx-provider.tsx` imports all components and builds the components map. Named keys (`Callout`, `HorizontalRule`, `Steps`) make them available as JSX tags in `.mdx`. HTML element overrides (`h1`–`h4`, `hr`, `ul`, `ol`, `li`, `pre`) apply styled components to standard Markdown syntax.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="tailwind">
+    <AccordionTrigger>4. Tailwind v4 token setup</AccordionTrigger>
+    <AccordionContent>
+      In Tailwind v4, custom color tokens are defined via `@theme inline {}` in `index.css`, mapping Tailwind utilities like `bg-background` and `text-muted-foreground` to CSS custom properties. The custom properties are defined in `:root {}` so dark mode works by redefining them under `.dark {}`.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="routing">
+    <AccordionTrigger>5. Routing and layout</AccordionTrigger>
+    <AccordionContent>
+      React Router v7 maps five URL paths to five `.mdx` page components. A shared `Layout` component wraps every page with the nav header and footer. The nav uses `NavLink` for active-state styling.
+    </AccordionContent>
+  </AccordionItem>
+</Accordion>
+
+<HorizontalRule variant="gradient" />
+
+<Callout variant="success" title="What this demonstrates for Qualcomm">
+  This platform shows a complete DocOps implementation: embedded docs with live components, a validated CI/CD pipeline, API reference authoring in MDX, and a component ownership model that scales with an engineering team. All documentation is versioned, reviewed, tested, and deployed as production code.
+</Callout>

@@ -1,0 +1,102 @@
+export const imageRows = [
+  { prop: "src",     type: "string",  required: "Yes", description: "URL or local path to the image" },
+  { prop: "alt",     type: "string",  required: "Yes", description: "Alt text for accessibility" },
+  { prop: "caption", type: "string",  required: "No",  description: "Caption shown below the image" },
+  { prop: "width",   type: "number",  required: "No",  description: "Native width attribute" },
+  { prop: "height",  type: "number",  required: "No",  description: "Native height attribute" },
+]
+
+export const youtubeRows = [
+  { prop: "id",      type: "string",  required: "Yes", description: "YouTube video ID (the part after ?v=)" },
+  { prop: "title",   type: "string",  required: "No",  description: "Accessible title for the iframe" },
+  { prop: "caption", type: "string",  required: "No",  description: "Caption shown below the video" },
+  { prop: "start",   type: "number",  required: "No",  description: "Start time in seconds" },
+]
+
+export const columns = [
+  { key: "prop",        label: "Prop" },
+  { key: "type",        label: "Type" },
+  { key: "required",    label: "Required" },
+  { key: "description", label: "Description" },
+]
+
+# Image & Video
+
+<Lead>
+  Using the `Image` and `YouTube` components in MDX — captions, responsive embeds, and clean layout.
+</Lead>
+
+<HorizontalRule variant="gradient" />
+
+## Image
+
+The `Image` component renders a styled image with an optional caption. It uses the same border and radius tokens as the rest of the design system.
+
+### Props
+
+<DataTable columns={columns} rows={imageRows} />
+
+### Example — public image with caption
+
+<Image
+  src="https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&q=80"
+  alt="Circuit board close-up"
+  caption="Embedded systems — documentation lives closest to the hardware it describes."
+/>
+
+### Usage in MDX
+
+```mdx
+<Image
+  src="https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&q=80"
+  alt="Circuit board close-up"
+  caption="Embedded systems — documentation lives closest to the hardware it describes."
+/>
+```
+
+<HorizontalRule />
+
+## YouTube
+
+The `YouTube` component renders a fully responsive 16:9 iframe embed. Pass only the video ID — not the full URL.
+
+### Props
+
+<DataTable columns={columns} rows={youtubeRows} />
+
+### Example — React in 100 Seconds
+
+<YouTube
+  id="Tn6-PIqc4UM"
+  title="React in 100 Seconds"
+  caption="React explained in 100 seconds — Fireship"
+/>
+
+### Usage in MDX
+
+```mdx
+<YouTube
+  id="Tn6-PIqc4UM"
+  title="React in 100 Seconds"
+  caption="React explained in 100 seconds — Fireship"
+/>
+```
+
+### Example — start at a specific time
+
+Pass `start` in seconds to jump to a timestamp:
+
+```mdx
+<YouTube
+  id="Tn6-PIqc4UM"
+  title="React in 100 Seconds"
+  start={30}
+/>
+```
+
+<HorizontalRule variant="gradient" />
+
+<Callout variant="info" title="Finding the YouTube video ID">
+  The video ID is the value of the `v` parameter in a YouTube URL.
+  `https://www.youtube.com/watch?v=Tn6-PIqc4UM` → ID is `Tn6-PIqc4UM`
+</Callout>

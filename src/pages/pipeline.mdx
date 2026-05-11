@@ -1,0 +1,198 @@
+# Documentation Pipeline
+
+<Lead>
+  The same CI/CD discipline applied to code — applied to documentation. Validate, build, preview, deploy.
+</Lead>
+
+<HorizontalRule variant="gradient" />
+
+## Pipeline overview
+
+<Callout variant="info" title="Core principle">
+  A doc that cannot be built is treated the same as code that does not compile — it blocks the merge. Documentation quality is enforced at the pipeline gate, not by convention.
+</Callout>
+
+<Steps>
+  <Step title="Author pushes a branch">
+    An engineer or technical writer opens a branch and edits `.mdx` files. The diff is reviewed in the same pull request as any code change.
+  </Step>
+  <Step title="CI validates the MDX">
+    The pipeline runs `tsc` to check TypeScript types in `.mdx` files, validates all component references exist in `MdxProvider`, and runs a link checker against the rendered output.
+  </Step>
+  <Step title="Preview deployment">
+    On every push to the PR branch, Vite builds the full site and deploys to a preview URL. Reviewers click the link and read the rendered doc — not the raw Markdown.
+  </Step>
+  <Step title="Merge gate">
+    The PR cannot merge if the build fails, type checks fail, or a required reviewer has not approved. Doc reviews are mandatory, not optional.
+    <Image
+  src="https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&q=80"
+  alt="Circuit board close-up"
+  caption="Embedded systems — documentation lives closest to the hardware it describes."
+/>
+
+  </Step>
+  <Step title="Production deployment">
+    On merge to `main`, the pipeline builds and deploys the full site atomically. Docs and product code ship in the same deployment unit — no lag.
+    <YouTube
+  id="Tn6-PIqc4UM"
+  title="React in 100 Seconds"
+  caption="React explained in 100 seconds — Fireship"
+/>
+  </Step>
+</Steps>
+
+<HorizontalRule />
+
+## Vite build configuration
+
+The entire platform — product UI and documentation — compiles in a single Vite pass.
+
+<Tabs defaultValue="vite">
+  <TabsList>
+    <TabsTrigger value="vite">vite.config.ts</TabsTrigger>
+    <TabsTrigger value="mdx">MDX plugin</TabsTrigger>
+    <TabsTrigger value="types">Type checking</TabsTrigger>
+  </TabsList>
+  <TabsContent value="vite">
+
+<CodeBlock title="vite.config.ts">
+```ts
+import { defineConfig } from "vite"
+import react from "@vitejs/plugin-react"
+import tailwindcss from "@tailwindcss/vite"
+import mdx from "@mdx-js/rollup"
+import remarkGfm from "remark-gfm"
+import path from "path"
+
+export default defineConfig({
+  resolve: {
+    alias: { "@": path.resolve(__dirname, "./src") },
+  },
+  plugins: [
+    // MDX must run before React — enforce: "pre"
+    { ...mdx({ providerImportSource: "@mdx-js/react", remarkPlugins: [remarkGfm] }), enforce: "pre" },
+    react(),
+    tailwindcss(),
+  ],
+})
+```
+</CodeBlock>
+
+  </TabsContent>
+  <TabsContent value="mdx">
+
+`@mdx-js/rollup` compiles `.mdx` files into React components at build time. `providerImportSource: "@mdx-js/react"` tells each compiled MDX module to call `useMDXComponents()` at render time to resolve component names from the nearest `MdxProvider` context.
+
+`remark-gfm` adds GitHub Flavored Markdown support — tables, task lists, and strikethrough work in `.mdx` files.
+
+  </TabsContent>
+  <TabsContent value="types">
+
+<CodeBlock title="tsconfig.app.json — MDX types">
+```json
+{
+  "compilerOptions": {
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src"]
+}
+```
+</CodeBlock>
+
+<CodeBlock title="src/vite-env.d.ts — MDX module declaration">
+```ts
+/// <reference types="vite/client" />
+
+declare module "*.mdx" {
+  import type { ComponentType } from "react"
+  const MDXComponent: ComponentType
+  export default MDXComponent
+}
+```
+</CodeBlock>
+
+TypeScript treats `.mdx` imports as typed React components. Passing a wrong prop to a component inside `.mdx` surfaces as a TS error at build time.
+
+  </TabsContent>
+</Tabs>
+
+<HorizontalRule />
+
+## What the pipeline validates
+
+<Accordion type="multiple">
+  <AccordionItem value="ts">
+    <AccordionTrigger>TypeScript type checking</AccordionTrigger>
+    <AccordionContent>
+      `tsc --noEmit` runs against all files including `.mdx`. If a doc page uses `<Callout variant="invalid">`, TypeScript catches it — `"invalid"` is not assignable to `"info" | "warning" | "danger" | "success"`. The build fails with a clear error message.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="components">
+    <AccordionTrigger>Component reference validation</AccordionTrigger>
+    <AccordionContent>
+      MDX resolves component names from the `MdxProvider` context at runtime. If a component is used in `.mdx` but not registered in `MdxProvider`, the page throws on render. The build catches this via integration tests that render every page in a jsdom environment.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="links">
+    <AccordionTrigger>Broken link detection</AccordionTrigger>
+    <AccordionContent>
+      A post-build link checker crawls the generated HTML and reports 404s and anchor mismatches. Any broken internal link fails the pipeline. External links are checked weekly in a separate scheduled job.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="accessibility">
+    <AccordionTrigger>Accessibility checks</AccordionTrigger>
+    <AccordionContent>
+      Axe-core runs against every rendered page in CI. Missing `alt` text on images, invalid heading hierarchy, and insufficient colour contrast fail the build. Docs must meet WCAG 2.1 AA — the same standard applied to the product UI.
+    </AccordionContent>
+  </AccordionItem>
+</Accordion>
+
+<HorizontalRule />
+
+## CI configuration (GitHub Actions)
+
+<CodeBlock title=".github/workflows/docs.yml">
+```yaml
+name: Docs Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type check (includes .mdx files)
+        run: npm run type-check
+
+      - name: Build
+        run: npm run build
+
+      - name: Link check
+        run: npm run check-links
+
+      - name: Deploy preview
+        if: github.event_name == 'pull_request'
+        uses: your-org/preview-deploy-action@v1
+        with:
+          dist-dir: dist
+```
+</CodeBlock>
+
+<HorizontalRule variant="gradient" />
+
+<Callout variant="warning" title="The alternative">
+  Without a doc pipeline, documentation is updated manually after release, reviewed informally (or not at all), and deployed independently of the product. Within months the docs describe a product that no longer exists. Engineers stop trusting them. Writers stop updating them.
+</Callout>

@@ -1,0 +1,222 @@
+# Embedded Documentation
+
+<Lead>
+  Docs that live inside the product — not linked from it. Live component examples, no screenshots, no drift.
+</Lead>
+
+<HorizontalRule variant="gradient" />
+
+## What "embedded" means
+
+Most documentation portals are separate websites. Engineers navigate away from the product to read docs, find an outdated screenshot, and give up. **Embedded documentation** renders inside the product UI itself, using the same component library, the same design system, the same router.
+
+<Callout variant="info" title="Key principle">
+  The component that appears in the doc page **is** the production component — not a copy, not a screenshot. If the component changes, the embedded doc changes automatically on the next build.
+</Callout>
+
+<HorizontalRule />
+
+## Live example — documenting a Callout component
+
+This is what embedded component documentation looks like. The component below is the live production `Callout` — the same one used throughout the platform.
+
+### Variants
+
+<Callout variant="info" title="variant=&quot;info&quot;">
+  Use for tips, notes, and supplementary context. Does not interrupt reading flow.
+</Callout>
+
+<Callout variant="warning" title="variant=&quot;warning&quot;">
+  Use for potential issues, deprecations, or behaviour that may surprise the reader.
+</Callout>
+
+<Callout variant="danger" title="variant=&quot;danger&quot;">
+  Use for breaking changes, security advisories, and actions that cannot be undone.
+</Callout>
+
+<Callout variant="success" title="variant=&quot;success&quot;">
+  Use to confirm that a step completed successfully or that a configuration is valid.
+</Callout>
+
+### Usage in MDX
+
+<CodeBlock title="any-page.mdx">
+```mdx
+<Callout variant="warning" title="Deprecated in v2.0">
+  The `type` prop has been removed. Use `variant` instead.
+</Callout>
+```
+</CodeBlock>
+
+<HorizontalRule />
+
+## Live example — documenting Tabs
+
+The `Tabs` component below is live. Click the tabs — this is the actual component, not an animated GIF.
+
+<Tabs defaultValue="usage">
+  <TabsList>
+    <TabsTrigger value="usage">Usage</TabsTrigger>
+    <TabsTrigger value="props">Props</TabsTrigger>
+    <TabsTrigger value="keyboard">Keyboard</TabsTrigger>
+    <TabsTrigger value="source">Source</TabsTrigger>
+  </TabsList>
+  <TabsContent value="usage">
+
+Drop `<Tabs>` anywhere in an `.mdx` file. Wrap content sections in `<TabsContent value="...">`. The `defaultValue` sets the initially active tab.
+
+<CodeBlock title="example.mdx">
+```mdx
+<Tabs defaultValue="ts">
+  <TabsList>
+    <TabsTrigger value="ts">TypeScript</TabsTrigger>
+    <TabsTrigger value="js">JavaScript</TabsTrigger>
+  </TabsList>
+  <TabsContent value="ts">
+    const x: number = 42
+  </TabsContent>
+  <TabsContent value="js">
+    const x = 42
+  </TabsContent>
+</Tabs>
+```
+</CodeBlock>
+
+  </TabsContent>
+  <TabsContent value="props">
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `defaultValue` | `string` | — | Uncontrolled initial active tab |
+| `value` | `string` | — | Controlled active tab |
+| `onValueChange` | `(v: string) => void` | — | Called when active tab changes |
+
+  </TabsContent>
+  <TabsContent value="keyboard">
+
+The tabs list responds to keyboard navigation per the ARIA `tablist` pattern:
+
+**Arrow Left / Arrow Right** — move focus between tabs.
+**Home** — move focus to first tab.
+**End** — move focus to last tab.
+**Enter / Space** — activate focused tab.
+
+</TabsContent>
+  <TabsContent value="source">
+
+<CodeBlock title="src/components/mdx-ui/tabs.tsx">
+```tsx
+export function Tabs({ defaultValue, value, onValueChange, children, ...props }) {
+  const [internalValue, setInternalValue] = useState(defaultValue || "")
+  const resolved = value ?? internalValue
+
+  return (
+    <TabsContext.Provider value={{ value: resolved, onValueChange: ... }}>
+      <div {...props}>{children}</div>
+    </TabsContext.Provider>
+  )
+}
+```
+</CodeBlock>
+
+  </TabsContent>
+</Tabs>
+
+<HorizontalRule />
+
+## Live example — documenting a file structure
+
+<Callout variant="info" title="FileTree vs Tree">
+  `FileTree` parses a plain string — writers don't need to know React. `Tree` uses JSX children for programmatic data. Use `FileTree` in documentation, `Tree` in product code.
+</Callout>
+
+### FileTree — writer-friendly string syntax
+
+<CodeBlock title="docs.mdx">
+```mdx
+<FileTree>
+{`src/
+  components/
+    Button.tsx
+    Card.tsx
+  pages/
+    index.tsx
+    about.tsx`}
+</FileTree>
+```
+</CodeBlock>
+
+Result:
+
+<FileTree>
+{`src/
+  components/
+    Button.tsx
+    Card.tsx
+  pages/
+    index.tsx
+    about.tsx`}
+</FileTree>
+
+### Tree — interactive collapsible structure
+
+<Tree>
+  <TreeItem name="src" isFolder defaultOpen>
+    <TreeItem name="components" isFolder defaultOpen>
+      <TreeItem name="Button.tsx" />
+      <TreeItem name="Card.tsx" />
+    </TreeItem>
+    <TreeItem name="pages" isFolder>
+      <TreeItem name="index.tsx" />
+      <TreeItem name="about.tsx" />
+    </TreeItem>
+  </TreeItem>
+</Tree>
+
+<HorizontalRule />
+
+## Live example — step-by-step guides
+
+<Steps>
+  <Step title="Install the SDK">
+    Add the package to your project. The SDK ships as a CommonJS and ESM dual package.
+    <CodeBlock title="terminal">
+    ```bash
+    npm install @qualcomm/ai-hub-sdk
+    ```
+    </CodeBlock>
+  </Step>
+  <Step title="Initialise the client">
+    Create a client instance with your API key. Keys are scoped per environment.
+    <CodeBlock title="client.ts">
+    ```ts
+    import { AIHubClient } from "@qualcomm/ai-hub-sdk"
+
+    export const client = new AIHubClient({
+      apiKey: process.env.AIHUB_API_KEY,
+      region: "us-west-2",
+    })
+    ```
+    </CodeBlock>
+  </Step>
+  <Step title="Run your first inference">
+    Submit a model job and poll for results. The SDK handles retries and backoff.
+    <CodeBlock title="inference.ts">
+    ```ts
+    const job = await client.inference.create({
+      model: "llama-3.2-3b-instruct",
+      input: { prompt: "Summarise the Snapdragon 8 Elite architecture." },
+    })
+
+    const result = await job.wait()
+    console.log(result.output.text)
+    ```
+    </CodeBlock>
+  </Step>
+</Steps>
+
+<HorizontalRule variant="gradient" />
+
+<Callout variant="success" title="The embedded docs advantage">
+  Every example on this page is interactive and always up to date. There is no "update the screenshots" step in the release checklist. The docs are the product.
+</Callout>

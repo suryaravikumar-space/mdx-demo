@@ -1,0 +1,570 @@
+# Project Setup Guide
+
+<Lead>
+  Follow these steps from zero to a running dev server. Every command, every file, in order.
+</Lead>
+
+<HorizontalRule variant="gradient" />
+
+## Prerequisites
+
+<Callout variant="info" title="Required versions">
+  Node.js 18 or later and npm 9 or later. Check with `node -v` and `npm -v`.
+</Callout>
+
+<HorizontalRule />
+
+## Step 1 — Scaffold the Vite project
+
+Run this from your workspace folder. It creates a new directory called `demo-mdxui`.
+
+<CodeBlock title="terminal">
+```bash
+npm create vite@latest demo-mdxui -- --template react-ts
+cd demo-mdxui
+npm install
+```
+</CodeBlock>
+
+<HorizontalRule />
+
+## Step 2 — Install all dependencies
+
+<CodeBlock title="terminal">
+```bash
+npm install \
+  tailwindcss \
+  @tailwindcss/vite \
+  @tailwindcss/typography \
+  @mdx-js/react \
+  @mdx-js/rollup \
+  remark-gfm \
+  react-router-dom \
+  class-variance-authority \
+  clsx \
+  tailwind-merge
+```
+</CodeBlock>
+
+<Callout variant="info" title="What each package does">
+  `tailwindcss` + `@tailwindcss/vite` — Tailwind CSS v4 with Vite plugin (no config file needed).
+  `@mdx-js/react` + `@mdx-js/rollup` — MDX runtime and Vite build plugin.
+  `remark-gfm` — GitHub Flavored Markdown (tables, task lists, strikethrough).
+  `react-router-dom` — client-side routing between pages.
+  `class-variance-authority` + `clsx` + `tailwind-merge` — component variant system.
+</Callout>
+
+<HorizontalRule />
+
+## Step 3 — Initialise mdx-ui and add components
+
+<CodeBlock title="terminal">
+```bash
+npx @ravikumarsurya/mdx-ui init
+```
+</CodeBlock>
+
+When prompted, accept the defaults:
+- **Components directory** → `src/components/mdx-ui` (press Enter)
+- **TypeScript?** → `Y`
+- **Tailwind CSS?** → `Y`
+
+This creates `mdx-ui.json` in the project root. Then add all components:
+
+<CodeBlock title="terminal">
+```bash
+npx @ravikumarsurya/mdx-ui add \
+  utils \
+  accordion \
+  blockquote \
+  callout \
+  code-block \
+  emphasis \
+  file-tree \
+  heading \
+  horizontal-rule \
+  image \
+  inline-code \
+  list \
+  paragraph \
+  steps \
+  tabs \
+  tree
+```
+</CodeBlock>
+
+<Callout variant="success" title="After this step">
+  `src/components/mdx-ui/` should contain 15 component files plus `lib/utils.ts`.
+</Callout>
+
+<HorizontalRule />
+
+## Step 4 — Update `tsconfig.app.json`
+
+Open `tsconfig.app.json` and add the `paths` alias so `@/` maps to `src/`. Replace the entire file with:
+
+<CodeBlock title="tsconfig.app.json">
+```json
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "esnext",
+    "types": ["vite/client"],
+    "skipLibCheck": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"]
+}
+```
+</CodeBlock>
+
+<HorizontalRule />
+
+## Step 5 — Replace `vite.config.ts`
+
+<CodeBlock title="vite.config.ts">
+```ts
+import path from "path"
+import { defineConfig } from "vite"
+import react from "@vitejs/plugin-react"
+import tailwindcss from "@tailwindcss/vite"
+import mdx from "@mdx-js/rollup"
+import remarkGfm from "remark-gfm"
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
+  plugins: [
+    {
+      ...mdx({
+        providerImportSource: "@mdx-js/react",
+        remarkPlugins: [remarkGfm],
+      }),
+      enforce: "pre",
+    },
+    react(),
+    tailwindcss(),
+  ],
+})
+```
+</CodeBlock>
+
+<Callout variant="warning" title="enforce: pre is required">
+  The MDX plugin must declare `enforce: "pre"` so Vite processes `.mdx` files before the React plugin. Without it the build will fail with a parse error.
+</Callout>
+
+<HorizontalRule />
+
+## Step 6 — Replace `src/index.css`
+
+Delete all existing content and replace with:
+
+<CodeBlock title="src/index.css">
+```css
+@import "tailwindcss";
+
+@theme inline {
+  --color-background:             hsl(var(--background));
+  --color-foreground:             hsl(var(--foreground));
+  --color-card:                   hsl(var(--card));
+  --color-card-foreground:        hsl(var(--card-foreground));
+  --color-primary:                hsl(var(--primary));
+  --color-primary-foreground:     hsl(var(--primary-foreground));
+  --color-secondary:              hsl(var(--secondary));
+  --color-secondary-foreground:   hsl(var(--secondary-foreground));
+  --color-muted:                  hsl(var(--muted));
+  --color-muted-foreground:       hsl(var(--muted-foreground));
+  --color-accent:                 hsl(var(--accent));
+  --color-accent-foreground:      hsl(var(--accent-foreground));
+  --color-destructive:            hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border:                 hsl(var(--border));
+  --color-input:                  hsl(var(--input));
+  --color-ring:                   hsl(var(--ring));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+@layer base {
+  :root {
+    --background:             0 0% 100%;
+    --foreground:             222.2 47.4% 11.2%;
+    --card:                   0 0% 100%;
+    --card-foreground:        222.2 47.4% 11.2%;
+    --primary:                222.2 47.4% 11.2%;
+    --primary-foreground:     210 40% 98%;
+    --secondary:              210 40% 96.1%;
+    --secondary-foreground:   222.2 47.4% 11.2%;
+    --muted:                  210 40% 96.1%;
+    --muted-foreground:       215.4 16.3% 46.9%;
+    --accent:                 210 40% 96.1%;
+    --accent-foreground:      222.2 47.4% 11.2%;
+    --destructive:            0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border:                 214.3 31.8% 91.4%;
+    --input:                  214.3 31.8% 91.4%;
+    --ring:                   222.2 47.4% 11.2%;
+    --radius:                 0.5rem;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    margin: 0;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+```
+</CodeBlock>
+
+<Callout variant="warning" title="Tailwind v4 — @theme is required">
+  Tailwind v4 does not read `tailwind.config.ts` for custom colors. Without `@theme inline`, classes like `bg-background`, `text-muted-foreground`, and `border-border` generate no CSS and the UI appears empty.
+</Callout>
+
+<HorizontalRule />
+
+## Step 7 — Create `src/lib/utils.ts`
+
+<CodeBlock title="src/lib/utils.ts">
+```ts
+import { clsx, type ClassValue } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+```
+</CodeBlock>
+
+<HorizontalRule />
+
+## Step 8 — Fix `CodeBlock` component
+
+The default `CodeBlock` from mdx-ui wraps children in `<pre>`. When you use `<CodeBlock>` explicitly in an `.mdx` file with a fenced code block inside it, MDX wraps the code in its own `<pre>`, causing `<figure>` nested inside `<pre>` — invalid HTML that crashes React.
+
+Replace `src/components/mdx-ui/code-block.tsx` with the version that uses a `<div>` wrapper:
+
+<CodeBlock title="src/components/mdx-ui/code-block.tsx">
+```tsx
+import * as React from "react"
+import { cn } from "@/lib/utils"
+
+export interface CodeBlockProps extends React.HTMLAttributes<HTMLElement> {
+  title?: string
+  showLineNumbers?: boolean
+  "data-language"?: string
+  "data-title"?: string
+}
+
+export function CodeBlock({
+  className,
+  title,
+  showLineNumbers = false,
+  children,
+  "data-language": dataLanguage,
+  "data-title": dataTitle,
+}: CodeBlockProps) {
+  const [copied, setCopied] = React.useState(false)
+  const contentRef = React.useRef<HTMLDivElement>(null)
+
+  const displayTitle = title ?? dataTitle
+  const language = dataLanguage
+
+  const handleCopy = async () => {
+    const text = contentRef.current?.innerText ?? ""
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // clipboard not available
+    }
+  }
+
+  return (
+    <figure
+      className="my-6 overflow-hidden rounded-lg border border-border bg-muted not-prose"
+      data-code-block
+    >
+      <div className="flex items-center justify-between border-b border-border bg-muted/80 px-4 py-2 min-h-[36px]">
+        <div className="flex items-center gap-2">
+          {displayTitle ? (
+            <span className="text-sm font-medium text-foreground">{displayTitle}</span>
+          ) : language ? (
+            <span className="text-xs text-muted-foreground font-mono uppercase tracking-wide">
+              {language}
+            </span>
+          ) : null}
+        </div>
+        <button
+          onClick={handleCopy}
+          className="text-xs text-muted-foreground hover:text-foreground transition-colors select-none cursor-pointer"
+          aria-label={copied ? "Copied" : "Copy code"}
+        >
+          {copied ? "✓ Copied" : "Copy"}
+        </button>
+      </div>
+      <div
+        ref={contentRef}
+        className={cn(
+          "overflow-x-auto p-4 text-sm font-mono leading-relaxed",
+          "[&_pre]:m-0 [&_pre]:p-0 [&_pre]:bg-transparent [&_pre]:border-0",
+          "[&_code]:bg-transparent [&_code]:p-0 [&_code]:border-0 [&_code]:text-inherit",
+          showLineNumbers && "[counter-reset:line]",
+          className
+        )}
+      >
+        {children}
+      </div>
+    </figure>
+  )
+}
+```
+</CodeBlock>
+
+<HorizontalRule />
+
+## Step 9 — Create `src/vite-env.d.ts`
+
+Replace the existing file content with:
+
+<CodeBlock title="src/vite-env.d.ts">
+```ts
+/// <reference types="vite/client" />
+
+declare module "*.mdx" {
+  import type { ComponentType } from "react"
+  const MDXComponent: ComponentType
+  export default MDXComponent
+}
+```
+</CodeBlock>
+
+<HorizontalRule />
+
+## Step 10 — Create `src/components/mdx-provider.tsx`
+
+This file registers all mdx-ui components globally. Every `.mdx` file in the app can use any component listed here without importing it.
+
+<CodeBlock title="src/components/mdx-provider.tsx">
+```tsx
+import { MDXProvider } from "@mdx-js/react"
+import type { MDXComponents } from "mdx/types"
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from "./mdx-ui/accordion"
+import { Blockquote } from "./mdx-ui/blockquote"
+import { Callout } from "./mdx-ui/callout"
+import { CodeBlock } from "./mdx-ui/code-block"
+import { FileTree } from "./mdx-ui/file-tree"
+import { H1, H2, H3, H4 } from "./mdx-ui/heading"
+import { HorizontalRule } from "./mdx-ui/horizontal-rule"
+import { Image } from "./mdx-ui/image"
+import { UnorderedList, OrderedList, ListItem } from "./mdx-ui/list"
+import { Lead, Intro, Muted } from "./mdx-ui/paragraph"
+import { Steps, Step } from "./mdx-ui/steps"
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "./mdx-ui/tabs"
+import { Tree, TreeItem } from "./mdx-ui/tree"
+
+const components: MDXComponents = {
+  // Named — use as <ComponentName /> in any .mdx file
+  Accordion, AccordionItem, AccordionTrigger, AccordionContent,
+  Blockquote, Callout, CodeBlock, FileTree,
+  HorizontalRule, Image, Lead, Intro, Muted,
+  Steps, Step,
+  Tabs, TabsList, TabsTrigger, TabsContent,
+  Tree, TreeItem,
+
+  // HTML element overrides — apply to standard Markdown syntax
+  h1: H1, h2: H2, h3: H3, h4: H4,
+  blockquote: Blockquote,
+  hr: HorizontalRule,
+  ul: UnorderedList,
+  ol: OrderedList,
+  li: ListItem,
+  pre: CodeBlock,
+}
+
+export function MdxProvider({ children }: { children: React.ReactNode }) {
+  return <MDXProvider components={components}>{children}</MDXProvider>
+}
+```
+</CodeBlock>
+
+<Callout variant="danger" title="Common mistake — missing named component">
+  If you use `<HorizontalRule />` in an `.mdx` file but only register `hr: HorizontalRule` (not `HorizontalRule` as a named key), the page will throw a React render error. Every component used by name in MDX **must** appear as a key in the components map.
+</Callout>
+
+<HorizontalRule />
+
+## Step 11 — Create `src/main.tsx`
+
+<CodeBlock title="src/main.tsx">
+```tsx
+import { StrictMode } from "react"
+import { createRoot } from "react-dom/client"
+import "./index.css"
+import App from "./App.tsx"
+import { MdxProvider } from "./components/mdx-provider.tsx"
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <MdxProvider>
+      <App />
+    </MdxProvider>
+  </StrictMode>
+)
+```
+</CodeBlock>
+
+<HorizontalRule />
+
+## Step 12 — Create `src/App.tsx`
+
+<CodeBlock title="src/App.tsx">
+```tsx
+import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom"
+import Page1 from "./pages/page1.mdx"
+import Page2 from "./pages/page2.mdx"
+
+function Layout({ children }: { children: React.ReactNode }) {
+  const link = ({ isActive }: { isActive: boolean }) =>
+    isActive
+      ? "px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-sm font-medium"
+      : "px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent text-sm font-medium transition-colors"
+
+  return (
+    <div style={{ minHeight: "100vh", backgroundColor: "hsl(var(--background))" }}>
+      <header style={{ borderBottom: "1px solid hsl(var(--border))" }}>
+        <div className="max-w-4xl mx-auto px-6 py-3 flex items-center gap-2">
+          <NavLink to="/" end className={link}>Page 1</NavLink>
+          <NavLink to="/page2" className={link}>Page 2</NavLink>
+        </div>
+      </header>
+      <main className="max-w-4xl mx-auto px-6 py-10">
+        {children}
+      </main>
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Layout><Page1 /></Layout>} />
+        <Route path="/page2" element={<Layout><Page2 /></Layout>} />
+      </Routes>
+    </BrowserRouter>
+  )
+}
+```
+</CodeBlock>
+
+<HorizontalRule />
+
+## Step 13 — Create your first MDX pages
+
+Create the `src/pages/` directory and add at least one `.mdx` file:
+
+<CodeBlock title="src/pages/page1.mdx">
+```mdx
+# Hello MDX
+
+<Lead>This is your first embedded doc page.</Lead>
+
+<Callout variant="success" title="It works!">
+  If you can read this with styling, the setup is complete.
+</Callout>
+
+<HorizontalRule />
+
+## Tabs example
+
+<Tabs defaultValue="one">
+  <TabsList>
+    <TabsTrigger value="one">Tab One</TabsTrigger>
+    <TabsTrigger value="two">Tab Two</TabsTrigger>
+  </TabsList>
+  <TabsContent value="one">Content for tab one.</TabsContent>
+  <TabsContent value="two">Content for tab two.</TabsContent>
+</Tabs>
+```
+</CodeBlock>
+
+<HorizontalRule />
+
+## Step 14 — Run the dev server
+
+<CodeBlock title="terminal">
+```bash
+npm run dev
+```
+</CodeBlock>
+
+Open **http://localhost:5173** in your browser. You should see a styled page with the nav, heading, Callout, and Tabs.
+
+<HorizontalRule variant="gradient" />
+
+## Troubleshooting
+
+<Accordion type="multiple">
+  <AccordionItem value="empty">
+    <AccordionTrigger>UI is completely empty / white page</AccordionTrigger>
+    <AccordionContent>
+      Almost always a missing `@theme inline` block in `index.css`. Without it, Tailwind v4 does not generate utilities for custom color names like `bg-background` or `text-muted-foreground`. Copy Step 6 exactly.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="mdxerror">
+    <AccordionTrigger>MDXContent render error in the browser console</AccordionTrigger>
+    <AccordionContent>
+      A component is used by name in an `.mdx` file but is not registered in `MdxProvider`. Check that every `<ComponentName>` you use in MDX appears as a key (not just as an HTML element override) in the `components` map in `mdx-provider.tsx`.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="nested">
+    <AccordionTrigger>React error about invalid HTML nesting</AccordionTrigger>
+    <AccordionContent>
+      Usually caused by `<CodeBlock>` used explicitly in MDX with a fenced code block (triple backticks) inside it. MDX always wraps fenced code in `<pre>`, and if `CodeBlock` also renders a `<pre>`, you get nested `<pre>` elements. Make sure you are using the modified `code-block.tsx` from Step 8 that uses `<div>` as the wrapper.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="prebuild">
+    <AccordionTrigger>Build error: Cannot parse MDX file</AccordionTrigger>
+    <AccordionContent>
+      The MDX plugin must have `enforce: "pre"` in `vite.config.ts`. Without it Vite hands the `.mdx` file to the React plugin first, which cannot parse it. Copy the vite config from Step 5 exactly.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="listclose">
+    <AccordionTrigger>MDX build error about unexpected closing tag after listItem</AccordionTrigger>
+    <AccordionContent>
+      A markdown list (`-` or `*`) ends immediately before an indented closing JSX tag like `  </TabsContent>`. The MDX parser reads the 2-space indent as list continuation. Fix: move the closing tag to column 0 (no leading spaces), or convert the list to bold paragraph text instead.
+    </AccordionContent>
+  </AccordionItem>
+</Accordion>
